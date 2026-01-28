@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>15 Prüfungen der Liebe ❤️</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --pink: #ff4b2b; --soft: #ffafbd; --deep: #ad1457; --bg: #fce4ec; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #fce4ec, #f8bbd0); min-height: 100vh; display: flex; justify-content: center; align-items: center; overflow-x: hidden; color: var(--deep); }
+        .container { background: white; padding: 25px; border-radius: 25px; box-shadow: 0 15px 50px rgba(0,0,0,0.1); text-align: center; width: 90%; max-width: 420px; position: relative; z-index: 10; border: 2px solid var(--soft); min-height: 400px; display: flex; flex-direction: column; justify-content: center; }
+        .step { display: none; animation: fadeIn 0.4s ease; width: 100%; }
+        .step.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .btn { background: #e91e63; color: white; border: none; padding: 12px; border-radius: 50px; cursor: pointer; margin-top: 10px; width: 85%; font-weight: bold; }
+        input { padding: 10px; border: 2px solid var(--soft); border-radius: 10px; text-align: center; margin: 10px; width: 80%; font-size: 1.1rem; }
+        
+        #no-btn { background: #999; position: absolute; transition: 0.2s ease-out; width: 100px; left: 50%; margin-left: -50px; }
+
+        /* Maze Styles */
+        #maze-container { width: 250px; height: 250px; background: #fff; margin: 15px auto; position: relative; border: 3px solid var(--soft); overflow: hidden; border-radius: 10px; }
+        .wall { position: absolute; background: var(--pink); border-radius: 5px; }
+        #player { position: absolute; width: 25px; height: 25px; font-size: 20px; transition: 0.1s; z-index: 5; }
+        #goal { position: absolute; bottom: 5px; right: 5px; font-size: 24px; }
+        .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 150px; margin: 10px auto; }
+        .ctrl-btn { background: var(--soft); border: none; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+
+        /* Memory */
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 15px; }
+        .card { height: 60px; background: var(--soft); border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: transparent; font-size: 1.5rem; }
+        .card.flipped { background: white; color: initial; border: 1px solid var(--pink); }
+
+        /* Ladebalken für Spiel 10 */
+        .progress-container { background: #eee; height: 20px; width: 80%; margin: 15px auto; border-radius: 10px; overflow: hidden; border: 1px solid var(--soft); }
+        #heart-bar { background: linear-gradient(90deg, #ffafbd, #ff4b2b); height: 100%; width: 0%; transition: width 0.1s ease; }
+
+        /* Finale Styles */
+        .finale-screen { animation: slideUp 1s ease-out; }
+        .scroll-container { max-height: 65vh; overflow-y: auto; padding: 10px; scrollbar-width: none; }
+        .scroll-container::-webkit-scrollbar { display: none; }
+        .glow-text { color: var(--deep); text-shadow: 0 0 10px rgba(233, 30, 99, 0.4); font-size: 1.8rem; margin: 10px 0; }
+        .heart-container { height: 100px; display: flex; justify-content: center; align-items: center; margin: 10px 0; }
+        .big-heart { background-color: #e91e63; width: 50px; height: 50px; transform: rotate(-45deg); position: relative; animation: pulse 0.8s infinite; box-shadow: 0 0 20px rgba(233, 30, 99, 0.5); }
+        .big-heart:before, .big-heart:after { content: ""; background-color: #e91e63; border-radius: 50%; width: 50px; height: 50px; position: absolute; }
+        .big-heart:before { top: -25px; left: 0; }
+        .big-heart:after { left: 25px; top: 0; }
+        @keyframes pulse { 0% { transform: scale(1) rotate(-45deg); } 50% { transform: scale(1.2) rotate(-45deg); } 100% { transform: scale(1) rotate(-45deg); } }
+        .love-letter { background: #fff9fa; border-left: 5px solid #e91e63; padding: 15px; border-radius: 10px; text-align: left; margin: 15px 0; font-style: italic; font-size: 0.95rem; }
+        .compliment-box { background: var(--bg); padding: 12px; border-radius: 15px; border: 1px dashed var(--pink); margin: 15px 0; }
+        .mini-btn { background: white; border: 1px solid var(--pink); padding: 8px 15px; border-radius: 20px; cursor: pointer; color: var(--deep); font-size: 0.8rem; font-weight: bold; }
+        .ticket-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .fancy-ticket { height: 70px; perspective: 1000px; cursor: pointer; position: relative; }
+        .fancy-ticket .front, .fancy-ticket .back { width: 100%; height: 100%; position: absolute; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 2px solid var(--soft); transition: transform 0.6s; font-size: 0.7rem; font-weight: bold; padding: 5px; box-sizing: border-box; }
+        .fancy-ticket .front { background: white; color: var(--deep); }
+        .fancy-ticket .back { background: var(--deep); color: white; transform: rotateY(180deg); text-align: center; }
+        .fancy-ticket.flipped .front { transform: rotateY(180deg); }
+        .fancy-ticket.flipped .back { transform: rotateY(360deg); }
+        .countdown-timer { font-family: monospace; font-size: 1.2rem; color: #e91e63; margin: 10px 0; font-weight: bold; }
+
+        .floating-heart { position: absolute; color: #f06292; opacity: 0.3; animation: floatUp 5s infinite linear; pointer-events: none; }
+        @keyframes floatUp { 0% { transform: translateY(110vh); } 100% { transform: translateY(-10vh); } }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop><source src="song.mp3" type="audio/mpeg"></audio>
+    <div id="hearts-bg"></div>
+
+    <div class="container">
+        <div id="step0" class="step active">
+            <h2 style="font-size: 1.8rem;">Willst du mein Valentine sein? ❤️</h2>
+            <p>Überleg es dir gut...</p>
+            <div style="height: 180px; position: relative; margin-top: 20px;">
+                <button class="btn" style="width: 120px;" onclick="start()">JA! 😍</button>
+                <button id="no-btn" class="btn">NEIN</button>
+            </div>
+        </div>
+
+        <div id="step1" class="step">
+            <h2>1. Fang das Herz (5x)</h2>
+            <div style="height:120px; position:relative;"><span id="h1" onclick="lvl1()" style="position:absolute; cursor:pointer; font-size:45px; left:40%;">❤️</span></div>
+        </div>
+
+        <div id="step2" class="step">
+            <h2>2. Memory</h2>
+            <div class="grid" id="g2"></div>
+        </div>
+
+        <div id="step3" class="step">
+            <h2>3. Wer ist mein Schatz?</h2>
+            <p id="s3" style="letter-spacing:5px; font-weight:bold; font-size: 1.2rem;"></p>
+            <input type="text" id="i3">
+            <button class="btn" onclick="lvl3()">WEITER</button>
+        </div>
+
+        <div id="step4" class="step">
+            <h2>4. Fang den Button</h2>
+            <div style="height:120px; position:relative;"><button id="b4" class="btn" style="width:auto; position:absolute;">KLICK</button></div>
+        </div>
+
+        <div id="step5" class="step">
+            <h2>5. Der Weg zu mir</h2>
+            <div id="maze-container">
+                <div id="player" style="top:10px; left:10px;">❤️</div>
+                <div id="goal">🏆</div>
+                <div class="wall" style="top:60px; left:0; width:180px; height:12px;"></div>
+                <div class="wall" style="top:125px; right:0; width:180px; height:12px;"></div>
+                <div class="wall" style="top:190px; left:0; width:180px; height:12px;"></div>
+            </div>
+            <div class="controls">
+                <div></div><button class="ctrl-btn" onclick="move(0,-20)">↑</button><div></div>
+                <button class="ctrl-btn" onclick="move(-20,0)">←</button><button class="ctrl-btn" onclick="move(0,20)">↓</button><button class="ctrl-btn" onclick="move(20,0)">→</button>
+            </div>
+        </div>
+
+        <div id="step6" class="step">
+            <h2>6. Mathe-Test</h2>
+            <p>16 * 100 + 1 = ?</p>
+            <input type="number" id="i6">
+            <button class="btn" onclick="lvl6()">CHECK</button>
+        </div>
+
+        <div id="step7" class="step">
+            <h2>7. Stroop-Effekt</h2>
+            <p>Klicke das Wort <b style="color:blue">ROT</b></p>
+            <button class="btn" style="background:blue" onclick="alert('Knapp!');next(7)">BLAU</button>
+            <button class="btn" style="background:red" onclick="next(8)">ROT</button>
+        </div>
+
+        <div id="step8" class="step">
+            <h2>8. Click-Gewitter</h2>
+            <button class="btn" onclick="lvl8()" id="b8">Klicks: 0/50</button>
+        </div>
+
+        <div id="step9" class="step">
+            <h2>9. Fehlendes Wort</h2>
+            <p>"Ich ________ dich unendlich."</p>
+            <input type="text" id="i9" placeholder="Welches Wort fehlt?">
+            <button class="btn" onclick="lvl9()">PRÜFEN</button>
+        </div>
+
+        <div id="step10" class="step">
+            <h2>10. Bring mein Herz zum Schlagen!</h2>
+            <p>Klicke ganz schnell, um es aufzuladen!</p>
+            <div class="progress-container">
+                <div id="heart-bar"></div>
+            </div>
+            <div id="d10-heart" onclick="lvl10Shake()" style="font-size:80px; cursor:pointer; user-select: none; transition: transform 0.1s;">❤️</div>
+        </div>
+
+        <div id="step11" class="step">
+            <h2>11. Die Zahlenfolge</h2>
+            <p id="s11" style="font-size:2rem; font-weight:bold;"></p>
+            <div id="g11">
+                <button class="btn" style="width:60px" onclick="lvl11(1)">1</button>
+                <button class="btn" style="width:60px" onclick="lvl11(2)">2</button>
+                <button class="btn" style="width:60px" onclick="lvl11(3)">3</button>
+            </div>
+        </div>
+
+        <div id="step12" class="step">
+            <h2>12. Wort-Puzzle</h2>
+            <p>Bringe <b>"E I B E L"</b> in Ordnung!</p>
+            <input type="text" id="i12">
+            <button class="btn" onclick="lvl12()">CHECK</button>
+        </div>
+
+        <div id="step13" class="step">
+            <h2>13. Kuss-Jagd</h2>
+            <div style="height:150px; position:relative; overflow:hidden;"><span id="s13" onclick="next(14)" style="position:absolute; cursor:pointer; font-size:40px;">💋</span></div>
+        </div>
+
+        <div id="step14" class="step">
+            <h2>14. Kurze Frage</h2>
+            <p>Bin ich deine Nummer 1?</p>
+            <button class="btn" onclick="next(15)">JA!</button>
+        </div>
+
+        <div id="step15" class="step">
+            <h2>15. Das Datum</h2>
+            <p>Unser Tag? (TTMM)</p>
+            <input type="text" id="i15" placeholder="TTMM">
+            <button class="btn" onclick="lvl15()">FINALE</button>
+        </div>
+
+        <div id="step16" class="step finale-screen">
+            <div class="scroll-container">
+                <h2 class="glow-text">GESCHAFFT! 🎉 ❤️</h2>
+                <div class="heart-container"><div class="big-heart"></div></div>
+                <div class="love-letter">
+                    <p><b>Mein Schatz,</b></p>
+                    <p>Du hast bewiesen, dass du jede Hürde für uns meisterst. Ich bin so stolz auf dich!</p>
+                </div>
+                <div class="compliment-box">
+                    <p id="compText">Klicke für ein Kompliment...</p>
+                    <button class="mini-btn" onclick="newCompliment()">✨ Überraschung</button>
+                </div>
+                <div class="ticket-grid">
+                    <div class="fancy-ticket" onclick="this.classList.toggle('flipped'); confetti({particleCount:20})">
+                        <div class="front">🎁 Gutschein 1</div>
+                        <div class="back">Such aus welchen Song ich als nächstes Release!</div>
+                    </div>
+                    <div class="fancy-ticket" onclick="this.classList.toggle('flipped'); confetti({particleCount:20})">
+                        <div class="front">🎁 Gutschein 2</div>
+                        <div class="back">Date mit dein Lieblingsessen 🍕</div>
+                    </div>
+                    <div class="fancy-ticket" onclick="this.classList.toggle('flipped'); confetti({particleCount:20})">
+                        <div class="front">🎁 Gutschein 3</div>
+                        <div class="back">Serien Marathooooon! 🍿</div>
+                    </div>
+                    <div class="fancy-ticket" onclick="this.classList.toggle('flipped'); confetti({particleCount:20})">
+                        <div class="front">🎁 Gutschein 4</div>
+                        <div class="back">Massage-Joker 💆‍♀️</div>
+                    </div>
+                </div>
+                <div id="countdown" class="countdown-timer">00:00:00:00</div>
+                <button class="btn" style="margin-bottom: 20px;" onclick="megaConfetti()">UNSERE LIEBE FEIERN! 💖</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cur = 0, c1 = 0, c8 = 0, charge = 0, seq = [], seqU = [], name = "LUKAS"; 
+        
+        const noBtn = document.getElementById('no-btn');
+        const moveNoBtn = () => {
+            const container = document.querySelector('.container');
+            const maxX = container.clientWidth - noBtn.clientWidth - 20;
+            const maxY = container.clientHeight - noBtn.clientHeight - 40;
+            const randomX = Math.floor(Math.random() * maxX);
+            const randomY = Math.floor(Math.random() * maxY);
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+            noBtn.style.marginLeft = '0';
+        };
+        noBtn.addEventListener('mouseover', moveNoBtn);
+        noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveNoBtn(); });
+
+        const next = (n) => { 
+            cur = n; 
+            document.querySelectorAll('.step').forEach(s=>s.classList.remove('active')); 
+            document.getElementById('step'+n).classList.add('active');
+            if(n==13) startKuss();
+        };
+
+        const start = () => { 
+            document.getElementById('bgMusic').play().catch(()=>{}); 
+            confetti({particleCount: 150, spread: 70, origin: {y: 0.6}});
+            next(1); 
+        };
+
+        function lvl1() { c1++; const h=document.getElementById('h1'); if(c1>=5){ initM(); next(2); } else { h.style.left=Math.random()*80+'%'; h.style.top=Math.random()*80+'px'; } }
+        
+        function initM(){
+            const icons = ['🌹','🌹','🍣','🍣','🎁','🎁','💎','💎'].sort(()=>Math.random()-0.5);
+            const g=document.getElementById('g2'); g.innerHTML='';
+            let f=[];
+            icons.forEach(i=>{
+                const d=document.createElement('div'); d.className='card'; d.innerText=i;
+                d.onclick=()=>{ if(f.length<2 && !d.classList.contains('flipped')){ d.classList.add('flipped'); f.push(d); if(f.length==2){ setTimeout(()=>{ if(f[0].innerText!=f[1].innerText) f.forEach(x=>x.classList.remove('flipped')); else if(document.querySelectorAll('.flipped').length==8){ document.getElementById('s3').innerText=name.split('').sort(()=>Math.random()-0.5).join(''); next(3); } f=[]; },400); } } };
+                g.appendChild(d);
+            });
+        }
+
+        function lvl3(){ if(document.getElementById('i3').value.toUpperCase()==name.toUpperCase()){ initB4(); next(4); } }
+        function initB4(){ const b=document.getElementById('b4'); b.onmouseover=()=>{ b.style.left=Math.random()*70+'%'; b.style.top=Math.random()*80+'px'; }; b.onclick=()=>next(5); }
+
+        let px=10, py=10;
+        function move(dx, dy) {
+            px+=dx; py+=dy; if(px<0)px=0; if(px>225)px=225; if(py<0)py=0; if(py>225)py=225;
+            if((py>50 && py<72 && px<180) || (py>115 && py<137 && px>45) || (py>180 && py<202 && px<180)){ px=10; py=10; alert("Wand!"); }
+            const p=document.getElementById('player'); p.style.left=px+'px'; p.style.top=py+'px';
+            if(px>200 && py>200) next(6);
+        }
+
+        function lvl6(){ if(document.getElementById('i6').value=="1601") next(7); }
+        function lvl8(){ c8++; document.getElementById('b8').innerText=`Klicks: ${c8}/50`; if(c8>=50) next(9); }
+        function lvl9(){ if(document.getElementById('i9').value.trim().toLowerCase()==="liebe") { next(10); } else { alert("Überleg mal... Ich ____ dich."); } }
+        
+        // Logik für Spiel 10 (NEU)
+        function lvl10Shake() {
+            charge += 6;
+            const bar = document.getElementById('heart-bar');
+            const heart = document.getElementById('d10-heart');
+            if(charge > 100) charge = 100;
+            bar.style.width = charge + '%';
+            heart.style.transform = "scale(1.3)";
+            setTimeout(() => heart.style.transform = "scale(1)", 100);
+            if (charge >= 100) {
+                confetti({particleCount: 50, spread: 60});
+                next(11);
+                initS();
+            }
+        }
+        setInterval(() => {
+            if (cur == 10 && charge > 0 && charge < 100) {
+                charge -= 0.8;
+                document.getElementById('heart-bar').style.width = charge + '%';
+            }
+        }, 100);
+
+        function initS(){ seq=[1,2,3].sort(()=>Math.random()-0.5); document.getElementById('s11').innerText=seq.join(' '); setTimeout(()=>document.getElementById('s11').innerText='?', 1200); }
+        function lvl11(v){ seqU.push(v); if(seqU.length==3){ if(seqU.join()==seq.join()) next(12); else {seqU=[]; initS();} } }
+        function lvl12(){ if(document.getElementById('i12').value.toUpperCase()=="LIEBE") next(13); }
+        function startKuss(){ setInterval(()=>{ if(cur==13){ const s=document.getElementById('s13'); s.style.left=Math.random()*80+'%'; s.style.top=Math.random()*80+'%'; } }, 600); }
+        function lvl15(){ if(document.getElementById('i15').value=="1601") next(16); }
+
+        const komplimente = ["Du bist mein Lieblingsmensch.", "Ich liebe dein Lachen.", "Du bist mein Zuhause.", "Du machst mich glücklich.", "Du bist wunderschön."];
+        function newCompliment() {
+            document.getElementById('compText').innerText = komplimente[Math.floor(Math.random() * komplimente.length)];
+            confetti({particleCount: 20, spread: 50, origin: {y: 0.8}});
+        }
+
+        function megaConfetti() {
+            var end = Date.now() + (4 * 1000);
+            (function frame() {
+                confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 } });
+                confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 } });
+                if (Date.now() < end) { requestAnimationFrame(frame); }
+            }());
+        }
+
+        function updateCountdown() {
+            const target = new Date("Feb 14, 2026 18:00:00").getTime();
+            const now = new Date().getTime();
+            const diff = target - now;
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((diff % (1000 * 60)) / 1000);
+            document.getElementById('countdown').innerText = `${d}T ${h}S ${m}M ${s}S`;
+        }
+        setInterval(updateCountdown, 1000);
+
+        setInterval(() => {
+            const h = document.createElement('div');
+            h.className = 'floating-heart';
+            h.innerHTML = '❤️';
+            h.style.left = Math.random() * 100 + 'vw';
+            document.getElementById('hearts-bg').appendChild(h);
+            setTimeout(() => h.remove(), 5000);
+        }, 400);
+    </script>
+</body>
+</html>
